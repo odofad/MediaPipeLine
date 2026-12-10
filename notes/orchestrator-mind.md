@@ -9,6 +9,25 @@ A single continuous interface (terminal or very light chat that can accept media
 - One continuous conversation. No separate chat windows per specialist.
 - Feels like talking to a single person.
 
+## Continuous consciousness
+
+A single continuous consciousness.
+
+- Same agent identity
+- Same persistent memory (active + short-term + long-term)
+- Same conversation thread
+- Accessible from any terminal or access point
+
+The mind lives on the server (Letta App Server or thin orchestrator + memory on SSD/ZFS). Every client is just another window into the same agent:
+
+```
+Terminal 1  ──┐
+Terminal 2  ──┤──►  Letta / orchestrator server  ──►  same agent + same memory
+Web / SSH   ──┘         (PolyStrata underneath)
+```
+
+Memory updates from one client are immediately visible to all others. As long as every connection targets the same agent identity, it remains one continuous consciousness no matter how many places it is opened from.
+
 ## Architecture
 
 ```
