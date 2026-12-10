@@ -36,34 +36,43 @@ Always active. Hierarchical, with natural forgetting so the system develops a pe
 | Short-term         | Fast SSD         | Full detail of recent days/weeks     |
 | Long-term          | ZFS              | Distilled summaries, durable facts   |
 
-### Fade / Forget (time deamplification)
+### Fade / Forget (research-aligned)
 
-Each thought/memory has a remaining fade time.
+Differential decay by layer, inspired by FadeMem and Generative Agents-style scoring.
 
-- New thought starts with fade_time = 20 seconds.
-- Every time the thought is accessed (retrieved, referenced, or used in a prompt):
-  - remaining fade_time is halved.
-- When remaining fade_time reaches 0 (or a small threshold):
-  - The thought is demoted (short-term → summarised long-term) or deleted if it has no residual strength.
-- Frequently accessed thoughts get their timers halved repeatedly, so they stay “active” longer in the sense that the system keeps re-evaluating them, while unused ones expire quickly.
-- Combined with strength (incremented on access), this creates rapid fade for noise and longer survival for useful memories.
+- **Short-term**: fast exponential (or super-linear) decay. Base half-life on the order of hours to a few days.
+- **Long-term**: much slower, sub-linear decay so personality-level facts persist.
+- Each memory carries a strength / importance score.
+- Access (retrieval or use) resets or boosts the recency clock and increments strength (spaced-repetition style).
+- Background job periodically:
+  - Promotes high-strength items from short-term → long-term (with optional summarisation).
+  - Summarises and demotes mid-tier items.
+  - Drops anything that has fallen below a low-strength / expired threshold.
+- Optional: orchestrator can also explicitly store, update, or forget via tools (MemGPT / AgeMem style) so the mind itself participates in memory management.
 
-Background job (or per-access check) applies the decay. Stronger / repeatedly useful memories can be promoted before full expiry so important records persist on ZFS.
+The original 20 s half-on-access rule remains a possible simple discrete mechanic for very hot active context, but the primary system uses the differential half-life + strength model above.
 
-Result: noise disappears fast, reinforced thoughts stick around, personality emerges from what survives.
+Result: noise fades quickly, reinforced and important memories survive and consolidate, personality emerges from what persists on ZFS.
 
 ### Retrieval on every turn
 
 1. Load active context.
-2. Retrieve relevant short-term + long-term memories (and halve their fade timers on access).
+2. Retrieve relevant short-term + long-term memories (scoring by recency + strength + relevance; access updates their clocks/strength).
 3. Inject the most relevant into the orchestrator prompt.
-4. After reply, append the new turn and any extracted facts to short-term (new items start at 20s).
-5. Periodic fade job runs independently to clean expired items.
+4. After reply, append the new turn and any extracted facts to short-term (new items start with base half-life and low strength).
+5. Periodic fade/consolidation job runs independently.
 
 Plain files (or a simple local database) on SSD for short-term, summaries on ZFS for long-term. Transparent and easy to inspect or edit by hand.
 
 ## Starting point
 
 - Thin router in front of Ollama endpoints.
-- Memory as a folder tree + small Python/Go layer for continuous conversation, retrieval, and nightly prune.
+- Memory as a folder tree + small Python/Go layer for continuous conversation, retrieval, scoring, and nightly prune/consolidation.
 - Specialists called by the orchestrator; results returned into the same thread.
+
+## References
+
+- FadeMem (arXiv 2601.18642) — differential decay across dual-layer memory.
+- MemGPT / Letta — OS-style hierarchical paging.
+- Generative Agents (Park et al., 2023) — recency + importance scoring with access reset.
+- AgeMem, A-Mem, H-MEM — agent-controlled and hierarchical memory systems.
