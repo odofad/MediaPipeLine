@@ -43,6 +43,33 @@ Orchestrator LLM (always resident, good at routing + context)
 
 Load is spread across machines; the user only sees one mind.
 
+## Inner-voice nodes
+
+Parallel processes that run alongside the main conversation and can inject thoughts. They share the same memory and conversation stream but have different system prompts and roles. From the outside the system still feels like one continuous consciousness; internally there are quiet background voices.
+
+Possible inner nodes (any number can run):
+
+- **Reflective** — steps back, summarises, notices patterns.
+- **Critical** — questions assumptions, looks for flaws or missing pieces.
+- **Associative** — draws connections to older memories or unrelated domains.
+- **Quiet** — mostly silent; only surfaces when something feels important.
+
+Behaviour:
+
+- Continuously (or periodically) watches the main conversation and memory.
+- Runs its own model with a role-specific prompt.
+- May inject a short thought back into the orchestrator when it judges the contribution useful.
+- Injection is rate-limited and tagged so the orchestrator can accept, ignore, or fold it in.
+- Can live on lighter hardware; does not need to answer every turn.
+
+```
+Main conversation
+        ↕
+Orchestrator
+        ↕
+Inner-voice nodes (reflective, critical, associative, quiet …)
+```
+
 ## Inference backend: PolyStrata
 
 PolyStrata (fork of Strata) is the preferred local inference engine.
@@ -114,6 +141,7 @@ Plain files (or a simple local database) on SSD for short-term, summaries on ZFS
 - Letta (or a thin router inspired by it) as the orchestration + memory layer.
 - Memory as a folder tree + small Python/Go layer for continuous conversation, retrieval, scoring, and nightly prune/consolidation.
 - Specialists called by the orchestrator; results returned into the same thread.
+- Optional inner-voice nodes that watch and occasionally inject.
 
 ## References
 
