@@ -36,22 +36,29 @@ Always active. Hierarchical, with natural forgetting so the system develops a pe
 | Short-term         | Fast SSD         | Full detail of recent days/weeks     |
 | Long-term          | ZFS              | Distilled summaries, durable facts   |
 
-### Fade / Forget
+### Fade / Forget (time deamplification)
 
-- Every retrieval or reference updates a memory’s last-used timestamp and increases its strength.
-- Background job (cron / systemd timer):
-  - Demotes unused short-term items → summarised into long-term.
-  - Deletes or cold-stores items that fall below a strength threshold and have not been touched for a long time.
-- Stronger / repeatedly useful memories survive longer.
-- Result: noise fades, important things stick, personality emerges.
+Each thought/memory has a remaining fade time.
+
+- New thought starts with fade_time = 20 seconds.
+- Every time the thought is accessed (retrieved, referenced, or used in a prompt):
+  - remaining fade_time is halved.
+- When remaining fade_time reaches 0 (or a small threshold):
+  - The thought is demoted (short-term → summarised long-term) or deleted if it has no residual strength.
+- Frequently accessed thoughts get their timers halved repeatedly, so they stay “active” longer in the sense that the system keeps re-evaluating them, while unused ones expire quickly.
+- Combined with strength (incremented on access), this creates rapid fade for noise and longer survival for useful memories.
+
+Background job (or per-access check) applies the decay. Stronger / repeatedly useful memories can be promoted before full expiry so important records persist on ZFS.
+
+Result: noise disappears fast, reinforced thoughts stick around, personality emerges from what survives.
 
 ### Retrieval on every turn
 
 1. Load active context.
-2. Retrieve relevant short-term + long-term memories.
+2. Retrieve relevant short-term + long-term memories (and halve their fade timers on access).
 3. Inject the most relevant into the orchestrator prompt.
-4. After reply, append the new turn and any extracted facts to short-term.
-5. Periodic fade job runs independently.
+4. After reply, append the new turn and any extracted facts to short-term (new items start at 20s).
+5. Periodic fade job runs independently to clean expired items.
 
 Plain files (or a simple local database) on SSD for short-term, summaries on ZFS for long-term. Transparent and easy to inspect or edit by hand.
 
