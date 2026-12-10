@@ -24,6 +24,31 @@ Orchestrator LLM (always resident, good at routing + context)
 
 Load is spread across machines; the user only sees one mind.
 
+## Inference backend: PolyStrata
+
+PolyStrata (fork of Strata) is the preferred local inference engine.
+
+- Runs large mixture-of-experts models by keeping hot experts on GPU and computing cold experts from system RAM/CPU.
+- Exposes an OpenAI-compatible API on `http://127.0.0.1:8080/v1` (and Anthropic-compatible endpoint).
+- Good fit for the 16 GB 9070 XT + 96 GB RAM setup; has AMD support.
+- Multiple specialist models can be served from one or more PolyStrata instances on different ports.
+- The orchestrator (or any OpenAI-compatible client) simply points at the local PolyStrata URL instead of Ollama.
+
+Memory and routing stay in the orchestrator layer; PolyStrata is only the inference engine.
+
+## Orchestration / memory platform: Letta
+
+Letta (formerly MemGPT) is the strongest existing open-source match for the “one continuous mind with hierarchical self-editing memory” requirement.
+
+- Stateful agents with persistent, hierarchical memory that the agent can manage itself.
+- Terminal UI + local App Server.
+- Can use any OpenAI-compatible backend (including PolyStrata on `localhost:8080`).
+- Apache-2.0.
+
+Possible paths:
+- Use Letta as the orchestrator core and point it at PolyStrata.
+- Or keep a thin custom router and borrow Letta’s memory patterns.
+
 ## Memory
 
 Always active. Hierarchical, with natural forgetting so the system develops a personality.
@@ -66,13 +91,15 @@ Plain files (or a simple local database) on SSD for short-term, summaries on ZFS
 
 ## Starting point
 
-- Thin router in front of Ollama endpoints.
+- PolyStrata as the inference backend (OpenAI-compatible endpoint).
+- Letta (or a thin router inspired by it) as the orchestration + memory layer.
 - Memory as a folder tree + small Python/Go layer for continuous conversation, retrieval, scoring, and nightly prune/consolidation.
 - Specialists called by the orchestrator; results returned into the same thread.
 
 ## References
 
+- PolyStrata — https://github.com/simplexai-labs/PolyStrata
+- Letta (MemGPT) — https://github.com/letta-ai/letta
 - FadeMem (arXiv 2601.18642) — differential decay across dual-layer memory.
-- MemGPT / Letta — OS-style hierarchical paging.
 - Generative Agents (Park et al., 2023) — recency + importance scoring with access reset.
 - AgeMem, A-Mem, H-MEM — agent-controlled and hierarchical memory systems.
